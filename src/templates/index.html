@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-check-square"></i> Todo Manager</h1>
+            <div class="header-stats">
+                <div class="stat-item">
+                    <i class="fas fa-tasks"></i>
+                    <span class="stat-number" id="total-tasks">0</span>
+                    <span>Total</span>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-clock"></i>
+                    <span class="stat-number" id="pending-tasks">0</span>
+                    <span>Pending</span>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-check"></i>
+                    <span class="stat-number" id="completed-tasks">0</span>
+                    <span>Done</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="content-wrapper">
+            <!-- Sidebar - Everything scrolls together -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <h2>Quick Actions</h2>
+                    <p>Organize your tasks</p>
+                </div>
+                
+                <!-- Add Task Form -->
+                <div class="add-task-section">
+                    <h2>New Task</h2>
+                    <form id="add-task-form">
+                        <div class="form-group">
+                            <label>Task Name</label>
+                            <input type="text" id="task-name" placeholder="What needs to be done?" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Category</label>
+                            <select id="task-type">
+                                <option value="general">General</option>
+                                <option value="school">School</option>
+                                <option value="work">Work</option>
+                                <option value="personal">Personal</option>
+                                <option value="shopping">Shopping</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Priority</label>
+                            <select id="task-priority">
+                                <option value="medium">Medium</option>
+                                <option value="high">High</option>
+                                <option value="low">Low</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Due Date</label>
+                            <input type="datetime-local" id="task-due">
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Add Task
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Filters -->
+                <div class="filter-section">
+                    <h3>Search</h3>
+                    
+                    <div class="search-bar">
+                        <input type="text" id="search-input" placeholder="Search tasks...">
+                        <button onclick="searchTasks()" class="btn btn-secondary">
+                            <i class="fas fa-search"></i> Search
+                        </button>
+                    </div>
+                    
+                    <h3>Views</h3>
+                    <div class="filter-buttons" id="view-buttons">
+                        <button onclick="loadTasks()" class="btn btn-secondary active" data-view="all">
+                            <i class="fas fa-list"></i> All Tasks
+                        </button>
+                        <button onclick="loadTodayTasks()" class="btn btn-secondary" data-view="today">
+                            <i class="fas fa-calendar-day"></i> Today
+                        </button>
+                        <button onclick="loadTomorrowTasks()" class="btn btn-secondary" data-view="tomorrow">
+                            <i class="fas fa-calendar-plus"></i> Tomorrow
+                        </button>
+                        <button onclick="getNextTask()" class="btn btn-secondary" data-view="next">
+                            <i class="fas fa-forward"></i> Next Task
+                        </button>
+                    </div>
+                    
+                    <h3>Categories</h3>
+                    <div class="tag-filters" id="tag-buttons">
+                        <button onclick="filterByTag('school')" class="tag-btn" data-tag="school">School</button>
+                        <button onclick="filterByTag('work')" class="tag-btn" data-tag="work">Work</button>
+                        <button onclick="filterByTag('personal')" class="tag-btn" data-tag="personal">Personal</button>
+                        <button onclick="filterByTag('shopping')" class="tag-btn" data-tag="shopping">Shopping</button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <div class="tasks-section">
+                    <div class="tasks-header">
+                        <h2 id="tasks-title">All Tasks</h2>
+                        <div class="view-options">
+                            <button class="view-btn active" onclick="toggleView('grid')" data-view="grid" title="Grid View">
+                                <i class="fas fa-th"></i>
+                            </button>
+                            <button class="view-btn" onclick="toggleView('list')" data-view="list" title="List View">
+                                <i class="fas fa-list"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="tasks-container" class="tasks-grid">
+                        <p class="loading">Loading tasks...</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Edit Modal -->
+        <div id="edit-modal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeEditModal()">&times;</span>
+                <h2>Edit Task</h2>
+                <form id="edit-task-form">
+                    <input type="hidden" id="edit-task-id">
+                    <div class="form-group">
+                        <label>Task Name</label>
+                        <input type="text" id="edit-task-name" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select id="edit-task-type">
+                            <option value="general">General</option>
+                            <option value="school">School</option>
+                            <option value="work">Work</option>
+                            <option value="personal">Personal</option>
+                            <option value="shopping">Shopping</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Due Date</label>
+                        <input type="datetime-local" id="edit-task-due">
+                    </div>
+                    <div class="form-group">
+                        <label>Priority</label>
+                        <select id="edit-task-priority">
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select id="edit-task-status">
+                            <option value="pending">Pending</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                    </div>
+                    <div class="modal-buttons">
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                        <button type="button" onclick="closeEditModal()" class="btn btn-secondary">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Quick Add FAB (Mobile) -->
+        <button class="quick-add-fab" onclick="scrollToTop()">
+            <i class="fas fa-plus"></i>
+        </button>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
